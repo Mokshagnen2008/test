@@ -547,6 +547,12 @@ class DarkMorningRenderer {
   // ------------------------------------------------------------
   _renderAct2_BloodStainedTown(ctx, lt) {
     const pan = smooth(lt / 20);
+    // Subtle thriller Dutch tilt for psychological unease
+    ctx.save();
+    ctx.translate(this.W / 2, this.H / 2);
+    ctx.rotate(Math.sin(lt * 0.35) * 0.025 + 0.032);
+    ctx.scale(1.09, 1.09);
+    ctx.translate(-this.W / 2, -this.H / 2);
     this._drawSky(ctx, "#05070e", "#121b2c", "#2a394e");
 
     // Distant perspective street vanishing point
@@ -623,33 +629,12 @@ class DarkMorningRenderer {
     ctx.beginPath(); ctx.ellipse(940, 720, 92, 16, 0, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
 
-    // Distant silhouette of the lone man walking forward through thick morning fog
-    if (lt > 10) {
-      const mScale = lerp(0.18, 0.46, (lt - 10) / 10);
-      const my = lerp(vy + 45, vy + 145, (lt - 10) / 10);
-      const bob = Math.sin(lt * 5.4) * 4 * mScale;
-      ctx.save();
-      ctx.translate(vx, my + bob);
-      ctx.scale(mScale, mScale);
-      ctx.fillStyle = "#06080f";
-      ctx.beginPath();
-      ctx.arc(0, -140, 26, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.moveTo(-42, -110);
-      ctx.lineTo(42, -110);
-      ctx.lineTo(68, 70);
-      ctx.lineTo(-56, 70);
-      ctx.closePath();
-      ctx.fill();
-      // Katana silhouette dragging at side
-      ctx.strokeStyle = "#b8c7de";
-      ctx.lineWidth = 6;
-      ctx.beginPath(); ctx.moveTo(45, -18); ctx.lineTo(155, 95); ctx.stroke();
-      ctx.strokeStyle = "#c9182b";
-      ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.moveTo(95, 32); ctx.lineTo(155, 95); ctx.stroke();
-      ctx.restore();
+    // Articulated lone villain walking forward through thick morning fog
+    if (lt > 9) {
+      const walkP = clamp((lt - 9) / 11);
+      const mScale = lerp(0.24, 0.62, walkP);
+      const my = lerp(vy + 65, vy + 205, walkP);
+      this._drawArticulatedVillain(ctx, vx, my, mScale, "walk", lt);
     }
 
     // Thick low drifting mist
@@ -663,6 +648,117 @@ class DarkMorningRenderer {
     this._drawCoolAir(ctx, lt, 0.9);
     this._drawLightRain(ctx, lt, 0.72);
     this._drawCrows(ctx, lt, 0.7, -20);
+    ctx.restore();
+  }
+
+  // ------------------------------------------------------------
+  // ARTICULATED ANIME CHARACTER RIGS (4-Phase Walk/Run/Idle)
+  // ------------------------------------------------------------
+  _drawArticulatedVillain(ctx, x, y, scale, mode, t) {
+    const isWalk = mode === "walk";
+    // 4-phase cycle: Contact -> Down -> Passing -> Up
+    const phase = isWalk ? t * 4.8 : t * 1.4;
+    const stride = isWalk ? Math.sin(phase) : 0;
+    const bob = isWalk ? Math.abs(Math.sin(phase * 2)) * 9 - 4 : Math.sin(phase) * 3;
+    const sway = Math.sin(t * 4.6) * (isWalk ? 18 : 26);
+
+    ctx.save();
+    ctx.translate(x, y + bob * scale);
+    ctx.scale(scale, scale);
+
+    // Contact shadow on ground
+    ctx.fillStyle = "rgba(4, 6, 12, 0.48)";
+    ctx.beginPath();
+    ctx.ellipse(0, 126, 72, 16, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Articulated hakama legs (left/right alternating stride)
+    const leftLegX = stride * 28;
+    const rightLegX = -stride * 28;
+    const leftLift = isWalk ? Math.max(0, Math.cos(phase)) * 16 : 0;
+    const rightLift = isWalk ? Math.max(0, -Math.cos(phase)) * 16 : 0;
+
+    ctx.strokeStyle = "#080b12";
+    ctx.lineCap = "round";
+    ctx.lineWidth = 28;
+    ctx.beginPath(); ctx.moveTo(-22, 12); ctx.lineTo(-22 + leftLegX * 0.5, 68 - leftLift * 0.4); ctx.lineTo(-22 + leftLegX, 118 - leftLift); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(22, 12); ctx.lineTo(22 + rightLegX * 0.5, 68 - rightLift * 0.4); ctx.lineTo(22 + rightLegX, 118 - rightLift); ctx.stroke();
+
+    // Boots / wraps
+    ctx.fillStyle = "#182030";
+    ctx.fillRect(-34 + leftLegX, 108 - leftLift, 28, 16);
+    ctx.fillRect(10 + rightLegX, 108 - rightLift, 28, 16);
+
+    // Secondary-motion layered dark cloak / haori (trails with wind)
+    ctx.fillStyle = "#090c14";
+    ctx.strokeStyle = "#2b3b54";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(-54, -125);
+    ctx.lineTo(54, -125);
+    ctx.lineTo(86 + sway, 68);
+    ctx.lineTo(24 + sway * 0.5, 48);
+    ctx.lineTo(-16 + sway * 0.4, 72);
+    ctx.lineTo(-78 + sway * 0.85, 58);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Torso & crimson obi sash
+    ctx.fillStyle = "#121826";
+    ctx.fillRect(-44, -120, 88, 134);
+    ctx.fillStyle = "#7a1420";
+    ctx.fillRect(-46, -8, 92, 22);
+
+    // Left arm swinging naturally opposite to stride
+    ctx.strokeStyle = "#0c101b";
+    ctx.lineWidth = 22;
+    ctx.beginPath();
+    ctx.moveTo(-48, -108);
+    ctx.lineTo(-66 - stride * 12, -48);
+    ctx.lineTo(-62 - stride * 24, 6);
+    ctx.stroke();
+
+    // Right arm gripping katana low
+    ctx.beginPath();
+    ctx.moveTo(48, -108);
+    ctx.lineTo(64 + stride * 10, -48);
+    ctx.lineTo(58 + stride * 14, -4);
+    ctx.stroke();
+
+    // Detailed katana + scabbard & wet crimson edge
+    ctx.strokeStyle = "#0f1420";
+    ctx.lineWidth = 10;
+    ctx.beginPath(); ctx.moveTo(-44, -2); ctx.lineTo(-125, -48); ctx.stroke(); // Scabbard at hip
+
+    ctx.strokeStyle = "#dce8fa";
+    ctx.lineWidth = 8;
+    ctx.beginPath(); ctx.moveTo(58 + stride * 14, -6); ctx.lineTo(196 + stride * 18, 96); ctx.stroke();
+    ctx.strokeStyle = "#d92638";
+    ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(126 + stride * 16, 44); ctx.lineTo(196 + stride * 18, 96); ctx.stroke();
+
+    // Head & windswept dark anime hair
+    ctx.fillStyle = "#080b12";
+    ctx.beginPath(); ctx.arc(0, -162, 34, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(-36, -158);
+    ctx.lineTo(-48 + sway * 0.35, -196);
+    ctx.lineTo(-12, -206);
+    ctx.lineTo(18 + sway * 0.25, -210);
+    ctx.lineTo(44 + sway * 0.4, -184);
+    ctx.lineTo(36, -154);
+    ctx.closePath();
+    ctx.fill();
+
+    // Piercing crimson eyes visible in standing cliffhanger
+    if (!isWalk) {
+      ctx.fillStyle = "#ff2b44";
+      ctx.beginPath(); ctx.arc(-11, -162, 4.2, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(11, -162, 4.2, 0, Math.PI * 2); ctx.fill();
+    }
+
+    ctx.restore();
   }
 
   // ------------------------------------------------------------
@@ -1112,35 +1208,10 @@ class DarkMorningRenderer {
       ctx.beginPath(); ctx.ellipse(dx, dy, 12 + (i % 3) * 4, 4.5, 0, 0, Math.PI * 2); ctx.fill();
     }
 
-    // Villain walking FROM foreground up toward the white royal court
-    const vy = lerp(960, 680, push);
-    const vScale = lerp(1.18, 0.56, push);
-    const bob = Math.sin(lt * 5.4) * 6 * vScale;
-    ctx.save();
-    ctx.translate(cx, vy + bob);
-    ctx.scale(vScale, vScale);
-    // Cloak silhouette from behind
-    ctx.fillStyle = "#080b12";
-    ctx.strokeStyle = "#04060a";
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.arc(0, -185, 32, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.moveTo(-58, -145);
-    ctx.lineTo(58, -145);
-    ctx.lineTo(96, 85);
-    ctx.lineTo(-92, 85);
-    ctx.closePath();
-    ctx.fill();
-    // Katana gleaming with blood at right side
-    ctx.strokeStyle = "#dbe7f8";
-    ctx.lineWidth = 8;
-    ctx.beginPath(); ctx.moveTo(52, -32); ctx.lineTo(188, 92); ctx.stroke();
-    ctx.strokeStyle = "#d92638";
-    ctx.lineWidth = 5;
-    ctx.beginPath(); ctx.moveTo(116, 26); ctx.lineTo(188, 92); ctx.stroke();
-    ctx.restore();
+    // Villain walking FROM foreground up toward the white royal court (Low-angle looming)
+    const vy = lerp(915, 650, push);
+    const vScale = lerp(1.22, 0.56, push);
+    this._drawArticulatedVillain(ctx, cx, vy, vScale, "walk", lt);
 
     this._drawCoolAir(ctx, lt, 0.9);
   }
@@ -1150,7 +1221,12 @@ class DarkMorningRenderer {
   // ------------------------------------------------------------
   _renderAct5_ServantWitness(ctx, lt) {
     if (lt < 4.0) {
-      // Shot 5A: Shock close-up — Servant sees the villain & freezes!
+      // Shot 5A: Shock close-up with thriller Dutch tilt — Servant freezes!
+      ctx.save();
+      ctx.translate(this.W / 2, this.H / 2);
+      ctx.rotate(lt > 1.2 ? -0.065 : -0.02);
+      ctx.scale(1.12, 1.12);
+      ctx.translate(-this.W / 2, -this.H / 2);
       ctx.fillStyle = "#d4dfee";
       ctx.fillRect(0, 0, this.W, this.H);
 
@@ -1220,6 +1296,7 @@ class DarkMorningRenderer {
         ctx.lineWidth = 3;
         ctx.beginPath(); ctx.roundRect(1220, dropY, 44, 34, 8); ctx.fill(); ctx.stroke();
       }
+      ctx.restore();
     } else {
       // Shot 5B: Servant SPRINTING down the grand white corridor!
       const runT = lt - 4.0;
@@ -1253,39 +1330,74 @@ class DarkMorningRenderer {
         ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx + 180, ly); ctx.stroke();
       }
 
-      // Running servant silhouette with animated pumping legs/arms
-      const stride = Math.sin(runT * 17);
-      const bob = Math.abs(Math.cos(runT * 17)) * 22;
-      ctx.save();
-      ctx.translate(920, 635 - bob);
-      ctx.rotate(0.18); // Leaning forward in panic
+      // Articulated anime SPRINT cycle (airborne peak, bent knees, pumping elbows, trailing scarf, dust)
+      const phase = runT * 18;
+      const stride = Math.sin(phase);
+      const airLift = Math.max(0, Math.sin(phase * 2)) * 28;
+      const dustCycle = (runT * 4.5) % 1;
 
-      // Legs
-      ctx.strokeStyle = "#182438";
-      ctx.lineWidth = 30;
+      // Stone dust puffs behind running feet
+      ctx.fillStyle = `rgba(220, 232, 248, ${(1 - dustCycle) * 0.55})`;
+      ctx.beginPath(); ctx.arc(825 - dustCycle * 90, 815, 16 + dustCycle * 34, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(765 - dustCycle * 130, 825, 12 + dustCycle * 26, 0, Math.PI * 2); ctx.fill();
+
+      ctx.save();
+      ctx.translate(920, 625 - airLift);
+      ctx.rotate(0.28); // Aggressive forward anime sprint lean
+
+      // Trailing panic scarf / sash
+      ctx.fillStyle = "#d9c28c";
+      ctx.beginPath();
+      ctx.moveTo(-18, -98);
+      ctx.quadraticCurveTo(-110, -108 + Math.sin(phase) * 20, -190, -78 + Math.cos(phase) * 28);
+      ctx.lineTo(-175, -52 + Math.cos(phase) * 24);
+      ctx.quadraticCurveTo(-96, -84, -14, -76);
+      ctx.closePath();
+      ctx.fill();
+
+      // Back bent leg
+      ctx.strokeStyle = "#162134";
+      ctx.lineWidth = 28;
       ctx.lineCap = "round";
-      ctx.beginPath(); ctx.moveTo(-10, 40); ctx.lineTo(-10 + stride * 78, 175); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(10, 40); ctx.lineTo(10 - stride * 78, 175); ctx.stroke();
+      const knee1X = -stride * 58;
+      const knee1Y = 104 - Math.max(0, -stride) * 22;
+      const foot1X = knee1X - stride * 52;
+      const foot1Y = 178 - Math.max(0, stride) * 32;
+      ctx.beginPath(); ctx.moveTo(-8, 42); ctx.lineTo(knee1X, knee1Y); ctx.lineTo(foot1X, foot1Y); ctx.stroke();
+
+      // Front bent leg
+      const knee2X = stride * 58;
+      const knee2Y = 104 - Math.max(0, stride) * 22;
+      const foot2X = knee2X + stride * 52;
+      const foot2Y = 178 - Math.max(0, -stride) * 32;
+      ctx.beginPath(); ctx.moveTo(8, 42); ctx.lineTo(knee2X, knee2Y); ctx.lineTo(foot2X, foot2Y); ctx.stroke();
+
+      // Back pumping arm
+      ctx.strokeStyle = "#203657";
+      ctx.lineWidth = 20;
+      ctx.beginPath(); ctx.moveTo(-16, -78); ctx.lineTo(-16 + stride * 54, -22); ctx.lineTo(-10 + stride * 92, -46); ctx.stroke();
 
       // Torso robe
       ctx.fillStyle = "#2d4870";
       ctx.strokeStyle = "#080c14";
       ctx.lineWidth = 4;
       ctx.beginPath();
-      ctx.moveTo(-58, -110); ctx.lineTo(54, -110); ctx.lineTo(74, 75); ctx.lineTo(-76, 75);
+      ctx.moveTo(-54, -110); ctx.lineTo(52, -110); ctx.lineTo(74, 72); ctx.lineTo(-74, 72);
       ctx.closePath(); ctx.fill(); ctx.stroke();
 
-      // Flailing arms
-      ctx.strokeStyle = "#2d4870";
+      // Front pumping arm
+      ctx.strokeStyle = "#3a5c8d";
       ctx.lineWidth = 22;
-      ctx.beginPath(); ctx.moveTo(20, -78); ctx.lineTo(20 - stride * 86, -12); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(-20, -78); ctx.lineTo(-20 + stride * 86, -12); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(16, -78); ctx.lineTo(16 - stride * 58, -18); ctx.lineTo(28 - stride * 96, -54); ctx.stroke();
 
-      // Head looking back briefly in terror
+      // Head looking back with flying sweat drops
       ctx.fillStyle = "#e3c5b4";
       ctx.beginPath(); ctx.arc(10, -158, 42, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       ctx.fillStyle = "#222938";
       ctx.beginPath(); ctx.arc(10, -168, 44, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = "#9ad3ff";
+      ctx.beginPath(); ctx.arc(-44, -168, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(-72, -148, 5, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
     }
   }
@@ -1385,33 +1497,8 @@ class DarkMorningRenderer {
       ctx.fillStyle = "#ccd6e6";
       ctx.fillRect(0, 740, this.W, 340);
 
-      // Villain silhouette with fluttering cloak & glowing eyes
-      const flutter = Math.sin(lt * 4.2) * 28;
-      ctx.save();
-      ctx.translate(960, 610);
-      ctx.fillStyle = "#05070c";
-      ctx.beginPath(); ctx.arc(0, -180, 38, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath();
-      ctx.moveTo(-66, -142);
-      ctx.lineTo(66, -142);
-      ctx.lineTo(138 + flutter, 150);
-      ctx.lineTo(-116 + flutter * 0.6, 150);
-      ctx.closePath();
-      ctx.fill();
-
-      // Piercing crimson eyes pinpoints in the darkness
-      ctx.fillStyle = "#ff2b44";
-      ctx.beginPath(); ctx.arc(-14, -182, 5, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.arc(14, -182, 5, 0, Math.PI * 2); ctx.fill();
-
-      // Katana with blood dripping onto white court steps
-      ctx.strokeStyle = "#e6eefb";
-      ctx.lineWidth = 7;
-      ctx.beginPath(); ctx.moveTo(54, -20); ctx.lineTo(240, 128); ctx.stroke();
-      ctx.strokeStyle = "#d92638";
-      ctx.lineWidth = 5;
-      ctx.beginPath(); ctx.moveTo(140, 48); ctx.lineTo(240, 128); ctx.stroke();
-      ctx.restore();
+      // Villain standing menacingly atop the white stairs (extreme low-angle silhouette)
+      this._drawArticulatedVillain(ctx, 960, 620, 1.48, "stand", lt);
 
       // Closing title card
       if (lt > 15.6) {
