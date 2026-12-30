@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Dark Morning — 2D Anime Short (2:00)</title>
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=3" />
 </head>
 <body>
   <div class="theater" id="theater">
@@ -17,11 +17,22 @@
           <div class="jp-title">暗い朝</div>
           <h1>DARK MORNING</h1>
           <p class="subtitle-meta">2D Anime Short Film &bull; 02:00 &bull; 1080p Canvas &bull; Procedural Audio</p>
-          <button id="startBtn" class="btn primary big">
-            <span class="icon">&#9654;</span> Play Film
-          </button>
-          <p class="hint">Sound is generated live with Web Audio. You can also export directly to video (.webm).</p>
+          <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
+            <button id="startBtn" class="btn primary big">
+              <span class="icon">&#9654;</span> Play Film
+            </button>
+            <button id="testVoBtn" class="btn small" style="height:auto; padding:13px 20px;">
+              &#128266; Test Voice
+            </button>
+          </div>
+          <p class="hint">Includes clear English voiceover, D-minor crime thriller music, articulated anime characters &amp; dynamic camera angles.</p>
         </div>
+      </div>
+
+      <!-- Voiceover live indicator -->
+      <div class="vo-badge hidden" id="voBadge">
+        <span class="vo-dot"></span>
+        <span id="voBadgeText">VOICEOVER</span>
       </div>
 
       <!-- Recording indicator -->
@@ -59,9 +70,9 @@
     </div>
   </div>
 
-  <script src="voiceover.js"></script>
-  <script src="audio.js"></script>
-  <script src="scene.js"></script>
-  <script src="main.js"></script>
+  <script src="voiceover.js?v=3"></script>
+  <script src="audio.js?v=3"></script>
+  <script src="scene.js?v=3"></script>
+  <script src="main.js?v=3"></script>
 </body>
 </html>
