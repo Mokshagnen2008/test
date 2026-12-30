@@ -142,10 +142,31 @@ class DarkMorningRenderer {
 
     // Global cool dark-morning overlays
     this._drawVignette(ctx, 0.48);
+    this._drawCameraHud(ctx, t);
     this._drawSubtitles(ctx, t);
     this._drawCrossfades(ctx, t);
     this._drawLetterbox(ctx);
 
+    ctx.restore();
+  }
+
+  _drawCameraHud(ctx, t) {
+    let cam = "CRANE DESCENT • ABOVE CLOUDS";
+    if (t >= 22 && t < 42) cam = "DUTCH TILT • EMPTY STREET";
+    else if (t >= 42 && t < 53.8) cam = "EXTREME CLOSE-UP • KATANA";
+    else if (t >= 53.8 && t < 59.8) cam = "IMPACT ZOOM • EYES REVEAL";
+    else if (t >= 59.8 && t < 66) cam = "DOLLY BACK • FACE REVEAL";
+    else if (t >= 66 && t < 84) cam = "LOW ANGLE • ROYAL WHITE COURT";
+    else if (t >= 84 && t < 88) cam = "DUTCH TILT • SERVANT SHOCK";
+    else if (t >= 88 && t < 100) cam = "TRACKING PAN • SPRINT";
+    else if (t >= 100 && t < 114.2) cam = "THRONE HALL • WARNING";
+    else if (t >= 114.2) cam = "LOW ANGLE • CLIFFHANGER";
+
+    ctx.save();
+    ctx.font = "700 20px 'Segoe UI', monospace";
+    ctx.fillStyle = "rgba(210, 228, 250, 0.58)";
+    ctx.textAlign = "right";
+    ctx.fillText(`CAM: ${cam}`, this.W - 44, 114);
     ctx.restore();
   }
 
@@ -629,11 +650,11 @@ class DarkMorningRenderer {
     ctx.beginPath(); ctx.ellipse(940, 720, 92, 16, 0, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
 
-    // Articulated lone villain walking forward through thick morning fog
-    if (lt > 9) {
-      const walkP = clamp((lt - 9) / 11);
-      const mScale = lerp(0.24, 0.62, walkP);
-      const my = lerp(vy + 65, vy + 205, walkP);
+    // Articulated lone villain walking forward through thick morning fog (visible right away!)
+    if (lt > 1.8) {
+      const walkP = clamp((lt - 1.8) / 18.2);
+      const mScale = lerp(0.28, 0.78, walkP);
+      const my = lerp(vy + 65, vy + 225, walkP);
       this._drawArticulatedVillain(ctx, vx, my, mScale, "walk", lt);
     }
 
@@ -1481,6 +1502,10 @@ class DarkMorningRenderer {
       ctx.beginPath(); ctx.arc(8, -96, 48, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       ctx.fillStyle = "#222938";
       ctx.beginPath(); ctx.arc(8, -108, 49, Math.PI, 0); ctx.fill();
+      // Animated talking mouth while shouting warning
+      const talk = Math.abs(Math.sin(lt * 16));
+      ctx.fillStyle = "#5a1a22";
+      ctx.beginPath(); ctx.ellipse(26, -78, 12, 4 + talk * 11, 0, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
     } else {
       // Final ominous cliffhanger silhouette: Villain standing atop the white stairs!
