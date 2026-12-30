@@ -2,12 +2,14 @@
 const canvas = document.getElementById("stage");
 const renderer = new DarkMorningRenderer(canvas);
 const audio = new AnimeAudioEngine();
+const vo = new VoiceoverEngine();
 
 const startOverlay = document.getElementById("startOverlay");
 const startBtn = document.getElementById("startBtn");
 const playPauseBtn = document.getElementById("playPauseBtn");
 const restartBtn = document.getElementById("restartBtn");
 const muteBtn = document.getElementById("muteBtn");
+const voBtn = document.getElementById("voBtn");
 const speedBtn = document.getElementById("speedBtn");
 const exportBtn = document.getElementById("exportBtn");
 const fullscreenBtn = document.getElementById("fullscreenBtn");
@@ -54,6 +56,7 @@ function updateUI() {
   actLabelEl.textContent = act.label;
   playPauseBtn.innerHTML = isPlaying ? "&#10074;&#10074;" : "&#9654;";
   muteBtn.innerHTML = audio.muted ? "&#128263;" : "&#128266;";
+  voBtn.textContent = vo.enabled ? "VO: ON" : "VO: OFF";
   if (isRecording) {
     recTimeEl.textContent = formatTime(currentTime);
   }
@@ -70,9 +73,11 @@ function tick(ts) {
       currentTime = DURATION;
       isPlaying = false;
       audio.update(currentTime, false);
+      vo.stop();
       if (isRecording) stopExport();
     } else {
       audio.update(currentTime, true);
+      vo.update(currentTime, true);
     }
   }
 
@@ -86,6 +91,7 @@ function play() {
   if (currentTime >= DURATION) {
     currentTime = 0;
     audio.resetTriggers();
+    vo.reset();
   }
   isPlaying = true;
   startOverlay.classList.add("hidden");
@@ -95,6 +101,7 @@ function play() {
 function pause() {
   isPlaying = false;
   audio.update(currentTime, false);
+  vo.stop();
   updateUI();
 }
 
@@ -107,6 +114,7 @@ function restart() {
   audio.resume();
   currentTime = 0;
   audio.resetTriggers();
+  vo.reset();
   isPlaying = true;
   startOverlay.classList.add("hidden");
   updateUI();
@@ -190,7 +198,13 @@ playPauseBtn.addEventListener("click", togglePlay);
 restartBtn.addEventListener("click", restart);
 muteBtn.addEventListener("click", () => {
   audio.resume();
-  audio.setMuted(!audio.muted);
+  const nextMuted = !audio.muted;
+  audio.setMuted(nextMuted);
+  vo.setMuted(nextMuted);
+  updateUI();
+});
+voBtn.addEventListener("click", () => {
+  vo.setEnabled(!vo.enabled);
   updateUI();
 });
 speedBtn.addEventListener("click", () => {
@@ -208,6 +222,7 @@ fullscreenBtn.addEventListener("click", () => {
 scrubber.addEventListener("input", () => {
   currentTime = parseFloat(scrubber.value);
   audio.resetTriggers();
+  vo.reset();
   renderer.render(currentTime);
   updateUI();
 });
@@ -220,7 +235,12 @@ window.addEventListener("keydown", (e) => {
     restart();
   } else if (e.key.toLowerCase() === "m") {
     audio.resume();
-    audio.setMuted(!audio.muted);
+    const nextMuted = !audio.muted;
+    audio.setMuted(nextMuted);
+    vo.setMuted(nextMuted);
+    updateUI();
+  } else if (e.key.toLowerCase() === "v") {
+    vo.setEnabled(!vo.enabled);
     updateUI();
   } else if (e.key.toLowerCase() === "f") {
     if (!document.fullscreenElement) theater.requestFullscreen?.();
