@@ -6,6 +6,9 @@ const vo = new VoiceoverEngine();
 
 const startOverlay = document.getElementById("startOverlay");
 const startBtn = document.getElementById("startBtn");
+const testVoBtn = document.getElementById("testVoBtn");
+const voBadge = document.getElementById("voBadge");
+const voBadgeText = document.getElementById("voBadgeText");
 const playPauseBtn = document.getElementById("playPauseBtn");
 const restartBtn = document.getElementById("restartBtn");
 const muteBtn = document.getElementById("muteBtn");
@@ -57,6 +60,12 @@ function updateUI() {
   playPauseBtn.innerHTML = isPlaying ? "&#10074;&#10074;" : "&#9654;";
   muteBtn.innerHTML = audio.muted ? "&#128263;" : "&#128266;";
   voBtn.textContent = vo.enabled ? "VO: ON" : "VO: OFF";
+  if (vo.speakingRole && isPlaying) {
+    voBadge.classList.remove("hidden");
+    voBadgeText.textContent = `VO • ${vo.speakingRole}`;
+  } else {
+    voBadge.classList.add("hidden");
+  }
   if (isRecording) {
     recTimeEl.textContent = formatTime(currentTime);
   }
@@ -88,6 +97,7 @@ function tick(ts) {
 
 function play() {
   audio.resume();
+  vo.unlock();
   if (currentTime >= DURATION) {
     currentTime = 0;
     audio.resetTriggers();
@@ -194,6 +204,12 @@ function stopExport() {
 
 // Event bindings
 startBtn.addEventListener("click", play);
+if (testVoBtn) {
+  testVoBtn.addEventListener("click", () => {
+    audio.resume();
+    vo.testVoice();
+  });
+}
 playPauseBtn.addEventListener("click", togglePlay);
 restartBtn.addEventListener("click", restart);
 muteBtn.addEventListener("click", () => {
