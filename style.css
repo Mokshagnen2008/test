@@ -108,7 +108,38 @@ html, body {
   color: #6e7f98;
 }
 
-/* Recording Badge */
+/* Recording & VO Badges */
+.vo-badge {
+  position: absolute;
+  top: 22px;
+  left: 28px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(12, 18, 32, 0.88);
+  border: 1px solid rgba(123, 163, 212, 0.6);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #cfe3ff;
+  z-index: 30;
+}
+
+.vo-badge.hidden {
+  display: none;
+}
+
+.vo-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #54a8ff;
+  box-shadow: 0 0 10px #54a8ff;
+  animation: pulse 0.9s infinite;
+}
+
 .rec-badge {
   position: absolute;
   top: 22px;
